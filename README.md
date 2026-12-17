@@ -42,7 +42,7 @@ day         model                               requests  daily_est_reqs (~300/d
 
 ### Quick Install (`curl | bash`)
 ```bash
-curl -fsSL https://raw.https://githubusercontent.com/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/FarhanTausif/oc-daily/main/install.sh | bash
 ```
 
 ### Manual Install
@@ -54,7 +54,7 @@ cd oc-daily
 
 ### Uninstall
 ```bash
-curl -fsSL https://raw.https://githubusercontent.com/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/FarhanTausif/oc-daily/main/install.sh | bash
 ```
 
 ## Usage

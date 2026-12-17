@@ -1,5 +1,7 @@
 # oc-daily
 
+[![CI / CD](https://github.com/FarhanTausif/oc-daily/actions/workflows/ci.yml/badge.svg)](https://github.com/FarhanTausif/oc-daily/actions/workflows/ci.yml)
+
 A zero-dependency CLI & live TUI monitor for **OpenCode v2** that visualizes your daily API request counts, prompt-by-prompt request increments, and cached vs. uncached token usage directly from OpenCode's local SQLite database.
 
 ## Features
@@ -54,7 +56,7 @@ cd oc-daily
 
 ### Uninstall
 ```bash
-curl -fsSL https://raw.githubusercontent.com/FarhanTausif/oc-daily/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/FarhanTausif/oc-daily/main/uninstall.sh | bash
 ```
 
 ## Usage

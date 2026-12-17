@@ -15,10 +15,10 @@ if [[ -d "$SCRIPT_DIR/bin" && -d "$SCRIPT_DIR/lib" ]]; then
   rm -rf "$SHARE_DIR/bin" "$SHARE_DIR/lib"
   cp -r "$SCRIPT_DIR/bin" "$SCRIPT_DIR/lib" "$SHARE_DIR/"
 else
-  echo "Downloading oc-daily from https://github.com{REPO} (${BRANCH})..."
+  echo "Downloading oc-daily from https://github.com/${REPO} (${BRANCH})..."
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
-  curl -fsSL "https://github.com{REPO}/archive/refs/heads/${BRANCH}.tar.gz" -o "$TMP_DIR/oc-daily.tar.gz"
+  curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" -o "$TMP_DIR/oc-daily.tar.gz"
   tar -xzf "$TMP_DIR/oc-daily.tar.gz" -C "$TMP_DIR"
   EXTRACTED_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
   rm -rf "$SHARE_DIR/bin" "$SHARE_DIR/lib"

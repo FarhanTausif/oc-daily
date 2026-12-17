@@ -1,0 +1,80 @@
+name: CI / CD
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  lint-and-test:
+    name: ShellCheck & Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y shellcheck sqlite3
+
+      - name: Run ShellCheck
+        run: shellcheck -x bin/oc-daily lib/queries.sh install.sh uninstall.sh
+
+      - name: Test local install & CLI outputs
+        run: |
+          ./install.sh
+          export PATH="$HOME/.local/bin:$PATH"
+          oc-daily --version
+          oc-daily --help
+
+          # Create a synthetic OpenCode v2 SQLite database for end-to-end testing
+          TMP_DB="$(mktemp --suffix=.db)"
+          NOW_MS="$(($(date +%s) * 1000))"
+
+          sqlite3 "$TMP_DB" "
+            CREATE TABLE session_message (
+              id TEXT PRIMARY KEY,
+              session_id TEXT NOT NULL,
+              type TEXT NOT NULL,
+              seq INTEGER NOT NULL,
+              time_created INTEGER NOT NULL,
+              time_updated INTEGER NOT NULL,
+              data TEXT NOT NULL
+            );
+            INSERT INTO session_message VALUES
+              ('m1', 's1', 'user', 1, $NOW_MS, $NOW_MS, '{\"text\":\"build REST API\"}'),
+              ('m2', 's1', 'assistant', 2, $NOW_MS, $NOW_MS, '{\"model\":{\"id\":\"deepseek-v4.1-flash-free\"},\"tokens\":{\"input\":1200,\"output\":300,\"reasoning\":0,\"cache\":{\"read\":8000,\"write\":0}}}'),
+              ('m3', 's1', 'assistant', 3, $NOW_MS, $NOW_MS, '{\"model\":{\"id\":\"deepseek-v4.1-flash-free\"},\"tokens\":{\"input\":500,\"output\":200,\"reasoning\":0,\"cache\":{\"read\":9500,\"write\":0}}}');
+          "
+
+          # Verify both daily and prompt-by-prompt modes
+          OPENCODE_DB="$TMP_DB" NO_COLOR=1 oc-daily 5 | grep -q "deepseek-v4.1-flash-free"
+          OPENCODE_DB="$TMP_DB" NO_COLOR=1 oc-daily -p | grep -q "build REST API"
+
+          ./uninstall.sh
+          test ! -f "$HOME/.local/bin/oc-daily"
+
+  release:
+    name: Publish GitHub Release
+    needs: lint-and-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package release archive
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          mkdir -p dist
+          tar -czf "dist/oc-daily-${VERSION}.tar.gz" bin lib install.sh uninstall.sh README.md LICENSE
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.tar.gz
+          generate_release_notes: true

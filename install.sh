@@ -8,11 +8,14 @@ BIN_DIR="$HOME/.local/bin"
 
 mkdir -p "$SHARE_DIR" "$BIN_DIR"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || pwd)"
+SCRIPT_DIR="$(pwd)"
+if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+fi
 
 if [[ -d "$SCRIPT_DIR/bin" && -d "$SCRIPT_DIR/lib" ]]; then
   echo "Installing oc-daily from local directory..."
-  rm -rf "$SHARE_DIR/bin" "$SHARE_DIR/lib"
+  rm -rf "${SHARE_DIR:?}/bin" "${SHARE_DIR:?}/lib"
   cp -r "$SCRIPT_DIR/bin" "$SCRIPT_DIR/lib" "$SHARE_DIR/"
 else
   echo "Downloading oc-daily from https://github.com/${REPO} (${BRANCH})..."
@@ -21,7 +24,7 @@ else
   curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" -o "$TMP_DIR/oc-daily.tar.gz"
   tar -xzf "$TMP_DIR/oc-daily.tar.gz" -C "$TMP_DIR"
   EXTRACTED_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-  rm -rf "$SHARE_DIR/bin" "$SHARE_DIR/lib"
+  rm -rf "${SHARE_DIR:?}/bin" "${SHARE_DIR:?}/lib"
   cp -r "$EXTRACTED_DIR/bin" "$EXTRACTED_DIR/lib" "$SHARE_DIR/"
 fi
 
@@ -32,5 +35,6 @@ echo "✓ Installed oc-daily to $BIN_DIR/oc-daily"
 if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
   echo ""
   echo "Add ~/.local/bin to your PATH to run 'oc-daily' anywhere:"
+  # shellcheck disable=SC2016
   echo '  echo '\''export PATH="$HOME/.local/bin:$PATH"'\'' >> ~/.bashrc && source ~/.bashrc'
 fi

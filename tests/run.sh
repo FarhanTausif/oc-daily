@@ -48,28 +48,6 @@ run_test() {
   fi
 }
 
-# Helper: run a test case expecting empty output
-run_test_empty() {
-  local name="$1"
-  local cmd="$2"
-  local desc="${3:-$name}"
-
-  echo -n "  $desc... "
-  local output
-  output=$(eval "$cmd" 2>&1)
-  if [[ -z "$output" ]]; then
-    echo "PASS"
-    PASSED=$((PASSED + 1))
-  else
-    echo "FAIL"
-    echo "    Command: $cmd"
-    echo "    Expected: empty output"
-    echo "    Actual output:"
-    echo "${output//$'\n'/$'\n'      }"
-    FAILED=$((FAILED + 1))
-  fi
-}
-
 # Helper: run a test case that should fail with exit code
 run_test_exit() {
   local name="$1"
@@ -146,9 +124,9 @@ run_test_exit "unknown_flag" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY --unknown-
 # v1-legacy fixture - current behavior: exits 1 with "no such table: session_message"
 run_test_exit "v1_legacy" "OPENCODE_DB=\"$TEST_HOME/v1-legacy.db\" $BIN_OC_DAILY" 1 "v1-legacy exits 1 (current)"
 
-# Empty fixture - current behavior: no output, exit 0 (P1-05 will add messages)
-run_test_empty "empty_daily" "OPENCODE_DB=\"$TEST_HOME/empty.db\" $BIN_OC_DAILY" "empty daily shows no output (current)"
-run_test_empty "empty_prompts" "OPENCODE_DB=\"$TEST_HOME/empty.db\" $BIN_OC_DAILY -p" "empty prompts shows no output (current)"
+# Empty fixture - P1-05: shows empty state messages
+run_test "empty_daily" "OPENCODE_DB=\"$TEST_HOME/empty.db\" $BIN_OC_DAILY" "No OpenCode activity found" "empty daily shows message"
+run_test "empty_prompts" "OPENCODE_DB=\"$TEST_HOME/empty.db\" $BIN_OC_DAILY -p" "No prompts on" "empty prompts shows message"
 
 # Null model - current behavior: empty model name (P1-10 will render as (unknown))
 run_test "null_model" "OPENCODE_DB=\"$TEST_HOME/null-model.db\" $BIN_OC_DAILY" "requests" "null model shows empty name (current)"

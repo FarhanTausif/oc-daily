@@ -27,6 +27,7 @@ NR == 1 {
 }
 
 {
+  has_data = 1
   if (mode == "prompts") {
     b1 = paint_bar($4, 20)
     b2 = paint_bar($5, cap)
@@ -36,5 +37,15 @@ NR == 1 {
     pct = int(($3 * 100 / cap) + 0.5)
     b1 = paint_bar($3, cap)
     printf "%-10s %-34s %8d  %-26s  %4d%%  %7s  %10s\n", $1, model_name, $3, b1, pct, $4, $5
+  }
+}
+
+END {
+  if (!has_data) {
+    if (mode == "prompts") {
+      print "No prompts on " TARGET_DAY "."
+    } else {
+      print "No OpenCode activity found."
+    }
   }
 }

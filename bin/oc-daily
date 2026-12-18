@@ -147,6 +147,7 @@ render_once() {
     query_prompts "$DB_PATH" "$TARGET_DAY" | awk -F'\t' \
       -v mode="prompts" -v cap="$DAILY_CAP" \
       -v c_fill="$C_FILL" -v c_track="$C_TRACK" -v rst="$C_RESET" \
+      -v TARGET_DAY="$TARGET_DAY" \
       -f "$ROOT_DIR/lib/render.awk"
   else
     query_daily "$DB_PATH" "$LIMIT" | awk -F'\t' \

@@ -134,7 +134,7 @@ run_test "empty_prompts" "OPENCODE_DB=\"$TEST_HOME/empty.db\" $BIN_OC_DAILY -p" 
 run_test "null_model" "OPENCODE_DB=\"$TEST_HOME/null-model.db\" $BIN_OC_DAILY" "requests" "null model shows empty name (current)"
 
 # Attachment-only prompt - current behavior: empty prompt (P1-10 will render as (no text))
-run_test "attachment_prompt" "OPENCODE_DB=\"$TEST_HOME/attachment-only-prompt.db\" $BIN_OC_DAILY -p" "+1" "empty prompt shows empty text (current)"
+run_test "attachment_prompt" "OPENCODE_DB=\"$TEST_HOME/attachment-only-prompt.db\" $BIN_OC_DAILY -p" "\\+1" "empty prompt shows empty text (current)"
 
 # No cache fields - should count as 0
 run_test "no_cache" "OPENCODE_DB=\"$TEST_HOME/no-cache-fields.db\" $BIN_OC_DAILY" "minimal-model" "no cache fields works"

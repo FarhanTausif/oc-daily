@@ -125,11 +125,11 @@ if [[ -z "$TABLE_CHECK" ]]; then
   echo "Error: unsupported or empty database" >&2
   exit 1
 fi
-if [[ "$TABLE_CHECK" == "message" ]] && ! echo "$TABLE_CHECK" | grep -q "session_message"; then
+if [[ "$TABLE_CHECK" == "message" ]] && ! grep -q "session_message" <<< "$TABLE_CHECK"; then
   echo "Error: legacy OpenCode v1 database detected. Please upgrade to OpenCode v2." >&2
   exit 1
 fi
-if ! echo "$TABLE_CHECK" | grep -q "session_message"; then
+if ! grep -q "session_message" <<< "$TABLE_CHECK"; then
   echo "Error: unsupported or empty database" >&2
   exit 1
 fi

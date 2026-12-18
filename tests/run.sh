@@ -35,7 +35,9 @@ run_test() {
   local desc="${4:-$name}"
 
   echo -n "  $desc... "
-  if eval "$cmd" 2>&1 | grep -qE "$expect"; then
+  local output
+  output=$(eval "$cmd" 2>&1)
+  if grep -qE "$expect" <<< "$output"; then
     echo "PASS"
     PASSED=$((PASSED + 1))
   else
@@ -43,7 +45,7 @@ run_test() {
     echo "    Command: $cmd"
     echo "    Expected pattern: $expect"
     echo "    Actual output:"
-    eval "$cmd" 2>&1 | sed 's/^/      /'
+    printf '%s\n' "${output//$'\n'/$'\n      '}"
     FAILED=$((FAILED + 1))
   fi
 }

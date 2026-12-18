@@ -16,7 +16,7 @@ fi
 if [[ -d "$SCRIPT_DIR/bin" && -d "$SCRIPT_DIR/lib" ]]; then
   echo "Installing oc-daily from local directory..."
   rm -rf "${SHARE_DIR:?}/bin" "${SHARE_DIR:?}/lib"
-  cp -r "$SCRIPT_DIR/bin" "$SCRIPT_DIR/lib" "$SHARE_DIR/"
+  cp -R "$SCRIPT_DIR/bin" "$SCRIPT_DIR/lib" "$SHARE_DIR/"
 else
   echo "Downloading oc-daily from https://github.com/${REPO} (${BRANCH})..."
   TMP_DIR="$(mktemp -d)"
@@ -25,7 +25,7 @@ else
   tar -xzf "$TMP_DIR/oc-daily.tar.gz" -C "$TMP_DIR"
   EXTRACTED_DIR="$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
   rm -rf "${SHARE_DIR:?}/bin" "${SHARE_DIR:?}/lib"
-  cp -r "$EXTRACTED_DIR/bin" "$EXTRACTED_DIR/lib" "$SHARE_DIR/"
+  cp -R "$EXTRACTED_DIR/bin" "$EXTRACTED_DIR/lib" "$SHARE_DIR/"
 fi
 
 chmod +x "$SHARE_DIR/bin/oc-daily"

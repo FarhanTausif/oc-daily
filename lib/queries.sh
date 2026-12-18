@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 
+sql_ro() {
+  sqlite3 -readonly -cmd '.timeout 2000' "$@"
+}
+
 query_prompts() {
   local db_path="$1"
   local target_day="$2"
 
-  sqlite3 -tabs -header "$db_path" "
+  sql_ro -tabs -header "$db_path" "
   WITH tagged AS (
     SELECT
       session_id,
@@ -56,7 +60,7 @@ query_daily() {
   local db_path="$1"
   local limit="$2"
 
-  sqlite3 -tabs -header "$db_path" "
+  sql_ro -tabs -header "$db_path" "
   SELECT
     date(time_created / 1000, 'unixepoch', 'localtime') AS day,
     json_extract(data, '$.model.id') AS model,

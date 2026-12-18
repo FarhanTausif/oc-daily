@@ -119,6 +119,21 @@ if [ ! -f "$DB_PATH" ]; then
   exit 1
 fi
 
+# Check for session_message table, detect legacy v1 message table
+TABLE_CHECK=$(sqlite3 -readonly "$DB_PATH" "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('session_message', 'message');" 2>/dev/null || true)
+if [[ -z "$TABLE_CHECK" ]]; then
+  echo "Error: unsupported or empty database" >&2
+  exit 1
+fi
+if [[ "$TABLE_CHECK" == "message" ]] && ! echo "$TABLE_CHECK" | grep -q "session_message"; then
+  echo "Error: legacy OpenCode v1 database detected. Please upgrade to OpenCode v2." >&2
+  exit 1
+fi
+if ! echo "$TABLE_CHECK" | grep -q "session_message"; then
+  echo "Error: unsupported or empty database" >&2
+  exit 1
+fi
+
 if [[ -z "${NO_COLOR:-}" ]]; then
   C_FILL=$'\033[1;37m'
   C_TRACK=$'\033[90m'

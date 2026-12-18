@@ -52,19 +52,19 @@ Fields not yet verified, to be recorded here when inspected: provider id next to
 
 ## Rendering rules and known edge cases
 
-| Case | Today | Target (PLAN) |
+| Case | Status | Resolved in |
 | --- | --- | --- |
-| Color vs `NO_COLOR` alignment | ANSI codes count toward `%-26s` padding, so colored rows can lose padding that plain rows get | P1-06 |
-| mawk vs gawk | mawk pads/truncates by bytes; gawk by characters in UTF-8; neither by display cells | P1-06, P1-07 |
-| CJK / emoji in prompts | Wide glyphs take 2 cells; columns shift right | P1-07 |
-| Long model ids (OpenRouter-style `vendor/name-120b-a12b:free`, GLM, Nemotron) | Cut at 33 bytes with a trailing `.`; may split a UTF-8 sequence | P1-08, P1-09 |
-| Narrow terminals | Fixed ~120-column layout; wraps below that | P1-08 |
-| `LANG=C` / non-UTF-8 terminals | Block characters render as garbage | P1-09b (`--ascii`) |
-| NULL model / attachment-only prompt | Empty cell | P1-10 |
-| Zero rows | Blank output (awk never sees a header) | P1-05 |
-| Invalid args | `5abc` passes the numeric arm and reaches SQL | P1-03 |
-| Two prompts in the same second | `cum.` ties because the window orders by a seconds-resolution string | P1-11 |
-| Writer holds a lock during `-w` | `set -e` aborts the monitor on the first sqlite error | P1-12 |
+| Color vs `NO_COLOR` alignment | Fixed: bars printed with `%s` + literal spaces; strip-ansi equals NO_COLOR byte-for-byte | P1-06 ✅ |
+| mawk vs gawk | Fixed: display-width helper (dwidth/trunc/pad) works on mawk (byte-mode) and gawk (UTF-8) | P1-06, P1-07 ✅ |
+| CJK / emoji in prompts | Fixed: dwidth counts East Asian wide and emoji as 2 cells, combining marks as 0 | P1-07 ✅ |
+| Long model ids (OpenRouter-style `vendor/name-120b-a12b:free`, GLM, Nemotron) | Fixed: smart_truncate_model keeps vendor prefix and variant suffix, elides middle with `…` | P1-09 ✅ |
+| Narrow terminals | Fixed: three layouts (full ≥100, compact 72-99, text <72); bars dropped progressively | P1-08 ✅ |
+| `LANG=C` / non-UTF-8 terminals | Fixed: `--ascii` flag + auto-detection uses `#`/`.` bars and `...` truncation | P1-09b ✅ |
+| NULL model / attachment-only prompt | Fixed: `(unknown)` and `(no text)` placeholders; NULL tokens count as 0 | P1-10 ✅ |
+| Zero rows | Fixed: "No OpenCode activity found." / "No prompts on YYYY-MM-DD." | P1-05 ✅ |
+| Invalid args | Fixed: validation before SQL; unknown flags and invalid args exit 2 | P1-03 ✅ |
+| Two prompts in the same second | Fixed: cum. uses ROW_NUMBER over (first_ms, session_id); never ties | P1-11 ✅ |
+| Writer holds a lock during `-w` | Fixed: transient failure shows status, keeps previous frame; SIGWINCH redraw | P1-12 ✅ |
 
 ## Install layout
 

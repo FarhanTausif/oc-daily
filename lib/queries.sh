@@ -25,6 +25,7 @@ query_prompts() {
     SELECT
       session_id,
       prompt_group,
+      MIN(time_created) AS first_ms,
       time(MIN(time_created) / 1000, 'unixepoch', 'localtime') AS time,
       REPLACE(REPLACE(SUBSTR(
         MAX(CASE WHEN type = 'user' THEN COALESCE(json_extract(data, '$.text'), '') END),
@@ -45,14 +46,14 @@ query_prompts() {
     HAVING steps > 0
   )
   SELECT
-    ROW_NUMBER() OVER (ORDER BY time ASC) AS num,
+    ROW_NUMBER() OVER (ORDER BY first_ms ASC, session_id ASC) AS num,
     time,
     prompt,
     steps,
-    SUM(steps) OVER (ORDER BY time ASC) AS cum_steps,
+    ROW_NUMBER() OVER (ORDER BY first_ms ASC, session_id ASC) AS cum_steps,
     printf('%.2f', total_M) AS total_M
   FROM prompts
-  ORDER BY time ASC;
+  ORDER BY first_ms ASC, session_id ASC;
   "
 }
 

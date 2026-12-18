@@ -10,6 +10,8 @@ A zero-dependency CLI & live TUI monitor for **OpenCode v2** that visualizes you
 - **Prompt-by-Prompt Request Spike Analyzer (`oc-daily -p`):** Inspect how many API requests each prompt consumed (`+requests`) alongside your cumulative daily progress (`cum.`).
 - **Built-in Live TUI Watcher (`oc-daily -w`):** Flicker-free alternate-screen live dashboard (`q` or `Ctrl+C` to exit) with no external `watch` flags needed.
 - **Zero Runtime Dependencies:** Uses only `bash`, `sqlite3`, and `awk`.
+- **Full Unicode & Terminal Awareness:** Correct alignment with CJK, emoji, and combining marks; responsive layouts at any terminal width.
+- **Flexible Output Control:** `--color auto|always|never`, `--ascii`, `--wide` for scripting and non-TTY use.
 
 ## Example Output
 
@@ -28,6 +30,13 @@ day         model                               requests  daily_est_reqs (~300/d
 ----------  ----------------------------------  --------  --------------------------  -----  -------  ----------
 2026-12-17  deepseek-v4.1-flash-free                 257  |█████████████████░░░|        86%    31.28      1979.6
 2026-12-15  deepseek-v4.1-flash-free                 306  |████████████████████|       102%    36.68      1997.1
+```
+
+### Compact Layout (80 columns)
+```text
+day         model                               requests   est%  total_M  uncached_K
+----------  ----------------------------------  --------  -----  -------  ----------
+2026-12-17  deepseek-v4.1-flash-free                 257     86%    31.28      1979.6
 ```
 
 ## Requirements
@@ -69,6 +78,9 @@ oc-daily -p 2026-12-17    # Show prompt breakdown for a specific date
 oc-daily -w               # Live TUI monitor (daily overview, 2s refresh)
 oc-daily -w -p            # Live TUI monitor (prompt-by-prompt view)
 oc-daily -w 5 -p          # Live TUI monitor with 5-second refresh
+oc-daily --wide           # Show full model identifiers without truncation
+oc-daily --color never    # Disable ANSI colors (same as NO_COLOR=1)
+oc-daily --ascii          # Use ASCII-only bars (# and .)
 ```
 
 ## Configuration
@@ -77,7 +89,40 @@ oc-daily -w 5 -p          # Live TUI monitor with 5-second refresh
 | :--- | :--- | :--- |
 | `OPENCODE_DAILY_LIMIT` | `300` | Estimated daily request reference for 100% bar scaling |
 | `OPENCODE_DB` | `~/.local/share/opencode/opencode.db` | Path to OpenCode's SQLite database |
-| `NO_COLOR` | *(unset)* | Set `NO_COLOR=1` to disable ANSI track styling |
+| `NO_COLOR` | *(unset)* | Set `NO_COLOR=1` to disable ANSI track styling (same as `--color never`) |
+| `TERM` | *(auto)* | Non-UTF-8 locales (e.g., `C`, `POSIX`) automatically enable `--ascii` mode |
+| `COLUMNS` | *(auto)* | Override terminal width for column layout (also uses `tput cols`) |
+
+### Color Control
+
+| Flag | Behavior |
+| :--- | :--- |
+| `--color auto` | Color when stdout is a TTY and `NO_COLOR` unset (default) |
+| `--color always` | Always emit ANSI color codes |
+| `--color never` | Never emit ANSI color codes |
+
+### ASCII Mode
+
+| Flag | Behavior |
+| :--- | :--- |
+| `--ascii` | Use `#`/`.` for bars and `...` for truncation |
+| *(auto)* | Enabled automatically when locale is not UTF-8 |
+
+## Exit Codes
+
+| Code | Meaning |
+| :--- | :--- |
+| `0` | Success (including "no data" empty states) |
+| `1` | Environment error (missing `sqlite3`, DB not found, unsupported schema) |
+| `2` | Usage error (invalid flag, invalid argument, non-interactive watch mode) |
+
+## Troubleshooting
+
+- **Legacy v1 database:** `oc-daily` exits with code 1 and suggests upgrading to OpenCode v2.
+- **Missing `sqlite3`:** Install via package manager.
+- **Locked database:** Watch mode shows `last update failed` and retries; one-shot mode exits 1.
+- **Misaligned output:** Ensure terminal uses UTF-8 locale; try `--ascii` or `--color never`.
+- **Non-interactive watch:** `oc-daily -w` requires a TTY; use `script -c "oc-daily -w" /dev/null` in CI if needed.
 
 ## License
 

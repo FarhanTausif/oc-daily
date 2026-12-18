@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="0.1.0"
+VERSION="0.2.0"
 
 SOURCE="${BASH_SOURCE[0]}"
 while [ -L "$SOURCE" ]; do
@@ -22,6 +22,9 @@ WATCH=0
 INTERVAL=2
 LIMIT=30
 TARGET_DAY="$(date +%Y-%m-%d)"
+WIDE=0
+COLOR_MODE="auto"
+ASCII_MODE=0
 
 print_help() {
   cat << 'HELP'
@@ -35,13 +38,17 @@ Usage:
 Options:
   -p, --prompts [YYYY-MM-DD]    Switch to prompt-by-prompt breakdown view
   -w, --watch [SECONDS]         Live TUI watcher mode (default refresh: 2s)
+  --wide                        Show full model identifiers without truncation
+  --color auto|always|never     Control ANSI color output (default: auto)
+  --ascii                       Use ASCII-only bars and glyphs
   -v, --version                 Print version information
   -h, --help                    Show this help message
 
 Environment:
   OPENCODE_DB                   Custom path to opencode.db
   OPENCODE_DAILY_LIMIT          Estimated daily request reference for bar scaling (default: 300)
-  NO_COLOR=1                    Disable ANSI terminal styling
+  NO_COLOR=1                    Disable ANSI terminal styling (same as --color never)
+  TERM                          Used to detect non-UTF-8 locales for automatic --ascii
 HELP
 }
 
@@ -93,6 +100,21 @@ while [[ $# -gt 0 ]]; do
         shift
       fi
       ;;
+    --wide)
+      WIDE=1
+      ;;
+    --color)
+      if [[ "${2:-}" =~ ^(auto|always|never)$ ]]; then
+        COLOR_MODE="$2"
+        shift
+      else
+        echo "Error: --color requires auto|always|never" >&2
+        exit 2
+      fi
+      ;;
+    --ascii)
+      ASCII_MODE=1
+      ;;
     [0-9]*)
       if [[ "$1" =~ ^[0-9]+$ ]] && [[ "$1" -gt 0 ]]; then
         LIMIT="$1"
@@ -134,7 +156,25 @@ if ! grep -q "session_message" <<< "$TABLE_CHECK"; then
   exit 1
 fi
 
-if [[ -z "${NO_COLOR:-}" ]]; then
+# Determine color mode
+USE_COLOR=0
+if [[ "$COLOR_MODE" == "always" ]]; then
+  USE_COLOR=1
+elif [[ "$COLOR_MODE" == "auto" ]]; then
+  if [[ -z "${NO_COLOR:-}" ]] && [[ -t 1 ]]; then
+    USE_COLOR=1
+  fi
+fi
+
+# Determine ASCII mode (auto if locale is not UTF-8)
+if [[ "$ASCII_MODE" -eq 0 ]]; then
+  case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+    *.UTF-8|*.utf8|*.utf-8) ;;
+    *) ASCII_MODE=1 ;;
+  esac
+fi
+
+if [[ "$USE_COLOR" -eq 1 ]]; then
   C_FILL=$'\033[1;37m'
   C_TRACK=$'\033[90m'
   C_RESET=$'\033[0m'
@@ -142,38 +182,103 @@ else
   C_FILL="" C_TRACK="" C_RESET=""
 fi
 
+# Detect terminal width
+if [[ -n "${COLUMNS:-}" ]] && [[ "$COLUMNS" =~ ^[0-9]+$ ]] && [[ "$COLUMNS" -gt 0 ]]; then
+  TERM_WIDTH="$COLUMNS"
+elif command -v tput >/dev/null 2>&1; then
+  TERM_WIDTH="$(tput cols 2>/dev/null || echo 100)"
+  [[ "$TERM_WIDTH" =~ ^[0-9]+$ ]] || TERM_WIDTH=100
+else
+  TERM_WIDTH=100
+fi
+# Clamp to reasonable bounds
+[[ "$TERM_WIDTH" -lt 40 ]] && TERM_WIDTH=40
+[[ "$TERM_WIDTH" -gt 300 ]] && TERM_WIDTH=300
+
 render_once() {
   if [[ "$MODE" == "prompts" ]]; then
     query_prompts "$DB_PATH" "$TARGET_DAY" | awk -F'\t' \
       -v mode="prompts" -v cap="$DAILY_CAP" \
       -v c_fill="$C_FILL" -v c_track="$C_TRACK" -v rst="$C_RESET" \
-      -v TARGET_DAY="$TARGET_DAY" \
+      -v TARGET_DAY="$TARGET_DAY" -v width="$TERM_WIDTH" -v wide="$WIDE" -v ascii="$ASCII_MODE" \
       -f "$ROOT_DIR/lib/render.awk"
   else
     query_daily "$DB_PATH" "$LIMIT" | awk -F'\t' \
       -v mode="daily" -v cap="$DAILY_CAP" \
       -v c_fill="$C_FILL" -v c_track="$C_TRACK" -v rst="$C_RESET" \
+      -v width="$TERM_WIDTH" -v wide="$WIDE" -v ascii="$ASCII_MODE" \
       -f "$ROOT_DIR/lib/render.awk"
   fi
 }
 
 if [[ "$WATCH" -eq 1 ]]; then
+  # Require interactive stdin and stdout
+  if [[ ! -t 0 ]] || [[ ! -t 1 ]]; then
+    echo "Error: watch mode requires an interactive terminal" >&2
+    exit 2
+  fi
+  if [[ "$INTERVAL" -lt 1 ]]; then
+    echo "Error: watch interval must be at least 1 second" >&2
+    exit 2
+  fi
+
+  LAST_OUTPUT=""
+  LAST_ERROR=""
+
   cleanup() {
     tput cnorm 2>/dev/null || true
     tput rmcup 2>/dev/null || true
   }
   trap cleanup EXIT INT TERM
+
+  # Handle SIGWINCH for terminal resize
+  redraw() {
+    REDRAW=1
+  }
+  trap redraw WINCH
+  REDRAW=0
+
   tput smcup 2>/dev/null || true
   tput civis 2>/dev/null || true
 
   while true; do
-    OUTPUT="$(render_once)"
+    # Re-detect terminal width on each iteration (for SIGWINCH)
+    if [[ -n "${COLUMNS:-}" ]] && [[ "$COLUMNS" =~ ^[0-9]+$ ]] && [[ "$COLUMNS" -gt 0 ]]; then
+      TERM_WIDTH="$COLUMNS"
+    elif command -v tput >/dev/null 2>&1; then
+      TERM_WIDTH="$(tput cols 2>/dev/null || echo 100)"
+      [[ "$TERM_WIDTH" =~ ^[0-9]+$ ]] || TERM_WIDTH=100
+    else
+      TERM_WIDTH=100
+    fi
+    [[ "$TERM_WIDTH" -lt 40 ]] && TERM_WIDTH=40
+    [[ "$TERM_WIDTH" -gt 300 ]] && TERM_WIDTH=300
+
+    # Try to render, keep previous output on failure
+    NEW_OUTPUT="$(render_once 2>/dev/null)" || NEW_OUTPUT=""
+    if [[ -n "$NEW_OUTPUT" ]]; then
+      LAST_OUTPUT="$NEW_OUTPUT"
+      LAST_ERROR=""
+    else
+      LAST_ERROR="last update failed"
+    fi
+
     printf '\033[H\033[J'
-    printf 'oc-daily v%s  |  mode: %s  |  refresh: %ss  |  press q or Ctrl+C to quit\n\n' \
+    printf 'oc-daily v%s  |  mode: %s  |  refresh: %ss  |  press q or Ctrl+C to quit' \
       "$VERSION" "$MODE" "$INTERVAL"
-    printf '%s\n' "$OUTPUT"
+    if [[ -n "$LAST_ERROR" ]]; then
+      printf '  |  %s' "$LAST_ERROR"
+    fi
+    printf '\n\n'
+    printf '%s\n' "$LAST_OUTPUT"
+
+    # Wait for input or timeout, handle SIGWINCH
     if read -r -t "$INTERVAL" -n 1 key 2>/dev/null; then
       [[ "$key" == "q" || "$key" == "Q" ]] && break
+    fi
+    if [[ "$REDRAW" -eq 1 ]]; then
+      REDRAW=0
+      continue
     fi
   done
 else

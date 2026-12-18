@@ -15,7 +15,7 @@ FIXTURE="$1"
 OUT_DB="$2"
 
 # Create a temporary SQL file
-TMP_SQL="$(mktemp --suffix=.sql)"
+TMP_SQL="$(mktemp -t oc-daily-sql.XXXXXX).sql"
 trap 'rm -f "$TMP_SQL"' EXIT
 
 NOW_MS=$(( $(date +%s) * 1000 ))

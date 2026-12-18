@@ -136,12 +136,12 @@ run_test "prompts_prompt" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY -p" "build RE
 # Missing DB exits 1
 run_test_exit "missing_db" "OPENCODE_DB=\"$TEST_HOME/nonexistent.db\" $BIN_OC_DAILY" 1 "missing DB exits 1"
 
-# Invalid arguments (current behavior: exit 1 due to missing DB or SQL error, P1-03 will fix to exit 2)
-run_test_exit "invalid_days_5abc" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY 5abc" 1 "invalid days '5abc' exits 1 (current)"
-run_test_exit "invalid_days_0" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY 0" 0 "invalid days '0' exits 0 (current)"
-run_test_exit "invalid_watch_abc" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY -w abc" 1 "invalid watch 'abc' exits 1 (current)"
-run_test_exit "invalid_date" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY -p 2026-13-45" 0 "invalid date exits 0 (current)"
-run_test_exit "unknown_flag" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY --unknown-flag" 1 "unknown flag exits 1 (current)"
+# Invalid arguments (P1-03: validated early, exit 2)
+run_test_exit "invalid_days_5abc" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY 5abc" 2 "invalid days '5abc' exits 2"
+run_test_exit "invalid_days_0" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY 0" 2 "invalid days '0' exits 2"
+run_test_exit "invalid_watch_abc" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY -w abc" 2 "invalid watch 'abc' exits 2"
+run_test_exit "invalid_date" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY -p 2026-13-45" 2 "invalid date exits 2"
+run_test_exit "unknown_flag" "OPENCODE_DB=\"$DB_BASIC\" $BIN_OC_DAILY --unknown-flag" 2 "unknown flag exits 2"
 
 # v1-legacy fixture - current behavior: exits 1 with "no such table: session_message"
 run_test_exit "v1_legacy" "OPENCODE_DB=\"$TEST_HOME/v1-legacy.db\" $BIN_OC_DAILY" 1 "v1-legacy exits 1 (current)"

@@ -200,13 +200,13 @@ export AWK_CMD
 
 render_once() {
   if [[ "$MODE" == "prompts" ]]; then
-    query_prompts "$DB_PATH" "$TARGET_DAY" | "$AWK_CMD" -F'\t' \
+    query_prompts "$DB_PATH" "$TARGET_DAY" | LC_ALL=C "$AWK_CMD" -F'\t' \
       -v mode="prompts" -v cap="$DAILY_CAP" \
       -v c_fill="$C_FILL" -v c_track="$C_TRACK" -v rst="$C_RESET" \
       -v TARGET_DAY="$TARGET_DAY" -v width="$TERM_WIDTH" -v wide="$WIDE" -v ascii="$ASCII_MODE" \
       -f "$ROOT_DIR/lib/render.awk"
   else
-    query_daily "$DB_PATH" "$LIMIT" | "$AWK_CMD" -F'\t' \
+    query_daily "$DB_PATH" "$LIMIT" | LC_ALL=C "$AWK_CMD" -F'\t' \
       -v mode="daily" -v cap="$DAILY_CAP" \
       -v c_fill="$C_FILL" -v c_track="$C_TRACK" -v rst="$C_RESET" \
       -v width="$TERM_WIDTH" -v wide="$WIDE" -v ascii="$ASCII_MODE" \
